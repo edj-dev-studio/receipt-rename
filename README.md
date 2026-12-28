@@ -14,7 +14,7 @@
 
 | 칸 | 값 | 없을 때 |
 |---|---|---|
-| 사용자 | 사진 위에 손글씨나 글자로 덧붙인 이름 | `NoName` |
+| 사용자 | 사진 위에 손글씨나 글자로 덧붙인 이름. 없으면 카드번호로 [`cards.csv`](#카드-주인-목록-cardscsv)에서 찾은 이름 | `NoName` |
 | 사용일자 | 결제일 `YYMMDD` | — |
 | 승인번호 | 카드 승인번호, 숫자만 | `NA` |
 | 금액 | 부가세 포함 총 결제금액, 숫자만 | — |
@@ -23,6 +23,30 @@
 - 사진 한 장에 영수증이 여러 개 있으면 영수증마다 잘라서 따로 저장합니다.
 - 이름이 겹치면 뒤에 `_2`, `_3`을 붙입니다.
 - 사용처는 상호명보다 구매 품목으로 판단합니다. 예를 들어 상호가 안경원이어도 커피를 샀다면 `커피숍`입니다.
+
+## 카드 주인 목록 (cards.csv)
+
+영수증에 이름이 안 적혀 있으면 결제한 카드번호로 사용자를 찾습니다. 프로젝트 폴더에 `cards.csv`를 만들어 두세요.
+
+```powershell
+copy cards.sample.csv cards.csv
+```
+
+```csv
+card,name
+00229877,홍길동
+```
+
+- `card`는 카드번호 **뒤 8자리**, `name`은 파일명에 쓸 이름입니다.
+- 영수증 카드번호는 `1111-2222-****-987*`처럼 일부가 가려져 있습니다. 가려진 자리는 빼고, 보이는 숫자(3자리 이상)가 모두 같을 때만 같은 카드로 봅니다.
+- 맞는 사람이 여럿이거나 없으면 `NoName`으로 두고, 결과에서 따로 알려 줍니다.
+- 사진 위에 쓴 이름과 카드 주인이 다르면 사진 위 이름을 씁니다.
+- 엑셀이 앞자리 0을 떼어 내도(`229877`) 8자리로 채워 비교합니다.
+- 이 파일은 Claude가 직접 읽지 않고 스크립트(`apply.py`)가 읽습니다. 사람이 많아져도 토큰이 더 들지 않습니다.
+
+`cards.csv`에는 카드번호와 이름이 들어 있어서 `.gitignore`로 저장소에서 빠져 있습니다. 저장소에는 양식 파일 `cards.sample.csv`만 있습니다.
+
+## 자세한 규칙
 
 자세한 판단 기준은 [`.claude/skills/receipt-rename/SKILL.md`](.claude/skills/receipt-rename/SKILL.md)에 있습니다.
 
@@ -40,6 +64,7 @@ Git이나 Python이 설치되어 있지 않은 Windows PC라면 [`환경설정_�
 git clone https://github.com/edj-dev-studio/receipt-rename.git
 cd receipt-rename
 mkdir Raw, Output    # 처음 한 번만
+copy cards.sample.csv cards.csv   # 처음 한 번만, 카드 주인 목록 작성
 # Raw 폴더에 영수증 사진(jpg, png)을 넣는다
 claude
 ```
@@ -58,8 +83,9 @@ Claude Code가 열리면 이렇게 요청합니다.
 .claude/skills/receipt-rename/
 ├── SKILL.md          # 스킬 설명: 파일명 규칙, 판단 기준, 작업 순서
 └── scripts/
-    ├── apply.py      # manifest.json 대로 Output 에 저장 (값 형식 검사, 영수증 자르기)
+    ├── apply.py      # manifest.json 대로 Output 에 저장 (값 형식 검사, 영수증 자르기, 카드번호로 사용자 찾기)
     └── zoom.py       # 흐린 글씨를 읽기 위해 이미지 일부를 확대
+cards.sample.csv       # 카드 주인 목록 양식 (복사해서 cards.csv 로 사용)
 환경설정_가이드.txt     # Windows 처음 설치 가이드
 ```
 
@@ -67,4 +93,4 @@ Claude Code가 열리면 이렇게 요청합니다.
 
 ## 개인정보
 
-영수증 사진에는 이름, 카드 승인번호, 금액이 들어 있습니다. 그래서 `Raw`, `Output` 폴더는 `.gitignore`로 저장소에서 빠져 있습니다. 이 폴더의 파일은 커밋하지 마세요.
+영수증 사진에는 이름, 카드 승인번호, 금액이 들어 있습니다. 그래서 `Raw`, `Output` 폴더와 `cards.csv`는 `.gitignore`로 저장소에서 빠져 있습니다. 이 파일들은 커밋하지 마세요.
